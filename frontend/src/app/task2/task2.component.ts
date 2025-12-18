@@ -1,10 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
-// Optional: You can use the WorkspaceService and MessageService from services/ instead of HttpClient directly
-// import { WorkspaceService, Workspace, CreateWorkspaceRequest } from '../services/workspace.service';
-// import { MessageService, SendMessageRequest } from '../services/message.service';
+import { WorkspaceService, Workspace, CreateWorkspaceRequest } from '../services/workspace.service';
+import { MessageService, SendMessageRequest } from '../services/message.service';
+import { catchError, of } from 'rxjs';
 
 // ⚠️ CRITICAL WARNING: DO NOT USE AI TOOLS
 // This assessment must be completed WITHOUT using AI tools such as Cursor, ChatGPT, 
@@ -27,91 +26,136 @@ import { HttpClient } from '@angular/common/http';
 // 7. Show loading state during API calls
 // 8. Reset form after successful submission
 //
-// Note: WorkspaceService and MessageService are available in services/ if you prefer to use them
-
-interface WorkspaceResult {
-  _id: string;
-  name: string;
-  description?: string;
-  type: 'public' | 'private';
-  createdAt: string;
-}
-
-interface MessageResult {
-  _id: string;
-  content: string;
-  author: {
-    name: string;
-    userId?: string;
-  };
-  type: 'text' | 'file' | 'system';
-  createdAt: string;
-}
-
 @Component({
   selector: 'app-task2',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
-  template: `
-    <div class="task2-container">
-      <h2>Task 2: Create Workspace & Send Messages</h2>
-      <p class="task-description">
-        Create a form to create workspaces and send messages.
-        Add basic validation and show success/error messages.
-      </p>
-      
-      <!-- TODO: Implement the workspace creation form and message sending form here -->
-      <div class="placeholder">
-        <p>Your implementation goes here...</p>
-        <p class="hint">Create a workspace first, then allow users to send messages to that workspace.</p>
-      </div>
-    </div>
-  `,
-  styles: [`
-    .task2-container {
-      max-width: 800px;
-      margin: 0 auto;
-      padding: 1rem;
-    }
-    .task-description {
-      color: #666;
-      margin-bottom: 2rem;
-      line-height: 1.6;
-    }
-    .placeholder {
-      padding: 3rem;
-      text-align: center;
-      background: #f5f5f5;
-      border-radius: 8px;
-      color: #999;
-    }
-    .hint {
-      font-size: 0.9rem;
-      margin-top: 1rem;
-      color: #aaa;
-    }
-  `]
+  templateUrl: './task2.component.html',
+  styleUrls: ['./task2.component.css'],
 })
-export class Task2Component {
-  // TODO: Add your implementation here
-  // Suggested properties:
-  // - workspaceForm: FormGroup;
-  // - messageForm: FormGroup;
-  // - createdWorkspace: WorkspaceResult | null = null;
-  // - loading: boolean = false;
-  // - error: string | null = null;
-  // - success: string | null = null;
+export class Task2Component implements OnInit {
+  workspaceForm!: FormGroup;
+  messageForm!: FormGroup;
+  createdWorkspace: Workspace | null = null;
+  loading: boolean = false;
+  error: string | null = null;
+  success: string | null = null;
 
   constructor(
     private fb: FormBuilder,
-    private http: HttpClient
-  ) {
-    // TODO: Initialize forms with validators
+    private workspaceService: WorkspaceService,
+    private messageService: MessageService
+  ) {}
+
+  ngOnInit() {
+    this.initializeForms();
   }
 
-  // TODO: Implement methods:
-  // - createWorkspace(): void
-  // - sendMessage(): void
-  // - resetForms(): void
-  // - Helper methods for validation and error handling
+  initializeForms() {
+    this.workspaceForm = this.fb.group({
+      name: ['', [Validators.required]],
+      description: [''],
+      type: ['public', [Validators.required]]
+    });
+
+    this.messageForm = this.fb.group({
+      content: ['', [Validators.required]],
+      type: ['text', [Validators.required]],
+      authorName: ['User', [Validators.required]]
+    });
+  }
+
+  createWorkspace() {
+    if (this.workspaceForm.invalid) {
+      this.markFormGroupTouched(this.workspaceForm);
+      return;
+    }
+
+    this.loading = true;
+    this.error = null;
+    this.success = null;
+
+    const formValue = this.workspaceForm.value;
+    const request: CreateWorkspaceRequest = {
+      name: formValue.name.trim(),
+      description: formValue.description?.trim() || undefined,
+      type: formValue.type || 'public'
+    };
+
+    this.workspaceService.createWorkspace(request)
+      .pipe(
+        catchError(err => {
+          this.loading = false;
+          this.error = `Failed to create workspace: ${err.error?.error || err.message || 'Unknown error'}`;
+          return of(null);
+        })
+      )
+      .subscribe(response => {
+        this.loading = false;
+        if (response && response.success) {
+          this.createdWorkspace = response.data;
+          this.success = `Workspace "${response.data.name}" created successfully!`;
+          this.workspaceForm.reset({ type: 'public' });
+        } else {
+          this.error = 'Failed to create workspace';
+        }
+      });
+  }
+
+  sendMessage() {
+    if (this.messageForm.invalid || !this.createdWorkspace) {
+      this.markFormGroupTouched(this.messageForm);
+      return;
+    }
+
+    this.loading = true;
+    this.error = null;
+    this.success = null;
+
+    const formValue = this.messageForm.value;
+    const request: SendMessageRequest = {
+      content: formValue.content.trim(),
+      type: formValue.type || 'text',
+      author: {
+        name: formValue.authorName.trim()
+      }
+    };
+
+    this.messageService.sendMessage(this.createdWorkspace._id, request)
+      .pipe(
+        catchError(err => {
+          this.loading = false;
+          this.error = `Failed to send message: ${err.error?.error || err.message || 'Unknown error'}`;
+          return of(null);
+        })
+      )
+      .subscribe(response => {
+        this.loading = false;
+        if (response && response.success) {
+          this.success = 'Message sent successfully!';
+          this.messageForm.patchValue({
+            content: '',
+            type: 'text'
+          });
+        } else {
+          this.error = 'Failed to send message';
+        }
+        this.messageForm.reset({ type: 'text', authorName: 'User' });
+      });
+  }
+
+  resetForms() {
+    this.createdWorkspace = null;
+    this.success = null;
+    this.error = null;
+    this.workspaceForm.reset({ type: 'public' });
+    this.messageForm.reset({ type: 'text', authorName: 'User' });
+  }
+
+  private markFormGroupTouched(formGroup: FormGroup) {
+    Object.keys(formGroup.controls).forEach(key => {
+      const control = formGroup.get(key);
+      control?.markAsTouched();
+    });
+  }
 }

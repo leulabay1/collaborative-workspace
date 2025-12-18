@@ -1,0 +1,120 @@
+.task2-container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+.task2-container h2 {
+  margin-bottom: 2rem;
+}
+.alert {
+  padding: 1rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+  font-weight: 500;
+}
+.alert-success {
+  background: #d4edda;
+  color: #155724;
+  border: 1px solid #c3e6cb;
+}
+.alert-error {
+  background: #f8d7da;
+  color: #721c24;
+  border: 1px solid #f5c6cb;
+}
+.form-section {
+  background: white;
+  padding: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  margin-bottom: 2rem;
+}
+.form-section h3 {
+  margin-top: 0;
+  margin-bottom: 1.5rem;
+  color: #333;
+}
+.workspace-info {
+  background: #e8f5e9;
+  padding: 1rem;
+  border-radius: 6px;
+  margin-bottom: 2rem;
+}
+.workspace-info p {
+  margin: 0.5rem 0;
+  color: #2e7d32;
+}
+.form-group {
+  margin-bottom: 1.5rem;
+}
+.form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+  color: #333;
+}
+.required {
+  color: #d32f2f;
+}
+.form-control {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 1rem;
+  font-family: inherit;
+  transition: border-color 0.3s;
+}
+.form-control:focus {
+  outline: none;
+  border-color: #667eea;
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+}
+.form-control.error {
+  border-color: #d32f2f;
+}
+.error-message {
+  color: #d32f2f;
+  font-size: 0.875rem;
+  margin-top: 0.25rem;
+}
+textarea.form-control {
+  resize: vertical;
+  min-height: 100px;
+}
+select.form-control {
+  cursor: pointer;
+}
+.btn {
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 4px;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: #667eea;
+  color: white;
+}
+.btn-primary:hover:not(:disabled) {
+  background: #764ba2;
+}
+.btn-secondary {
+  background: #6c757d;
+  color: white;
+  margin-left: 1rem;
+}
+.btn-secondary:hover:not(:disabled) {
+  background: #545b62;
+}
+.form-actions {
+  display: flex;
+  align-items: center;
+  margin-top: 1.5rem;
+}

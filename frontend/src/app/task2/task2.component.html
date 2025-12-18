@@ -1,0 +1,162 @@
+<div class="task2-container">
+  <h2>Task 2: Create Workspace & Send Messages</h2>
+
+  <div *ngIf="success" class="alert alert-success">
+    {{ success }}
+  </div>
+
+  <div *ngIf="error" class="alert alert-error">
+    {{ error }}
+  </div>
+
+  <div class="form-section" *ngIf="!createdWorkspace">
+    <h3>Create Workspace</h3>
+    <form [formGroup]="workspaceForm" (ngSubmit)="createWorkspace()">
+      <div class="form-group">
+        <label for="name">Workspace Name <span class="required">*</span></label>
+        <input
+          id="name"
+          type="text"
+          formControlName="name"
+          class="form-control"
+          [class.error]="
+            workspaceForm.get('name')?.invalid &&
+            workspaceForm.get('name')?.touched
+          "
+          placeholder="Enter workspace name"
+        />
+        <div
+          *ngIf="
+            workspaceForm.get('name')?.invalid &&
+            workspaceForm.get('name')?.touched
+          "
+          class="error-message"
+        >
+          Workspace name is required
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="description">Workspace Description</label>
+        <textarea
+          id="description"
+          formControlName="description"
+          class="form-control"
+          rows="4"
+          placeholder="Enter workspace description (optional)"
+        ></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="type">Workspace Type</label>
+        <select id="type" formControlName="type" class="form-control">
+          <option value="public">Public</option>
+          <option value="private">Private</option>
+        </select>
+      </div>
+
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="workspaceForm.invalid || loading"
+      >
+        <span *ngIf="loading">Creating...</span>
+        <span *ngIf="!loading">Create Workspace</span>
+      </button>
+    </form>
+  </div>
+
+  <div class="form-section" *ngIf="createdWorkspace">
+    <div class="workspace-info">
+      <h3>Workspace Created Successfully!</h3>
+      <p><strong>Name:</strong> {{ createdWorkspace.name }}</p>
+      <p *ngIf="createdWorkspace.description">
+        <strong>Description:</strong> {{ createdWorkspace.description }}
+      </p>
+      <p><strong>Type:</strong> {{ createdWorkspace.type }}</p>
+    </div>
+
+    <h3>Send Message</h3>
+    <form [formGroup]="messageForm" (ngSubmit)="sendMessage()">
+      <div class="form-group">
+        <label for="content"
+          >Message Content <span class="required">*</span></label
+        >
+        <textarea
+          id="content"
+          formControlName="content"
+          class="form-control"
+          rows="4"
+          [class.error]="
+            messageForm.get('content')?.invalid &&
+            messageForm.get('content')?.touched
+          "
+          placeholder="Enter your message"
+        ></textarea>
+        <div
+          *ngIf="
+            messageForm.get('content')?.invalid &&
+            messageForm.get('content')?.touched
+          "
+          class="error-message"
+        >
+          Message content is required
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="messageType">Message Type</label>
+        <select id="messageType" formControlName="type" class="form-control">
+          <option value="text">Text</option>
+          <option value="file">File</option>
+          <option value="system">System</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="authorName"
+          >Author Name <span class="required">*</span></label
+        >
+        <input
+          id="authorName"
+          type="text"
+          formControlName="authorName"
+          class="form-control"
+          [class.error]="
+            messageForm.get('authorName')?.invalid &&
+            messageForm.get('authorName')?.touched
+          "
+          placeholder="Enter author name"
+        />
+        <div
+          *ngIf="
+            messageForm.get('authorName')?.invalid &&
+            messageForm.get('authorName')?.touched
+          "
+          class="error-message"
+        >
+          Author name is required
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="messageForm.invalid || loading"
+        >
+          <span *ngIf="loading">Sending...</span>
+          <span *ngIf="!loading">Send Message</span>
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="resetForms()"
+          [disabled]="loading"
+        >
+          Create New Workspace
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
