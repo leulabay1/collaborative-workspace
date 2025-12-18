@@ -1,9 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-// Optional: You can use the MessageService from services/message.service.ts instead of HttpClient directly
-// import { MessageService, Message } from '../services/message.service';
-// import { WorkspaceService, Workspace } from '../services/workspace.service';
+import { MessageService, Message } from '../services/message.service';
+import { WorkspaceService, Workspace } from '../services/workspace.service';
+import { catchError, of } from 'rxjs';
 
 // ⚠️ CRITICAL WARNING: DO NOT USE AI TOOLS
 // This assessment must be completed WITHOUT using AI tools such as Cursor, ChatGPT, 
@@ -24,89 +23,100 @@ import { HttpClient } from '@angular/common/http';
 // 5. Handle error states (show error message if API call fails)
 // 6. Add basic styling to make it look clean and readable
 //
-// Note: MessageService and WorkspaceService are available in services/ if you prefer to use them
-
-interface Message {
-  _id: string;
-  workspaceId: string;
-  content: string;
-  author: {
-    name: string;
-    userId?: string;
-    avatar?: string;
-  };
-  type: 'text' | 'file' | 'system';
-  createdAt: string;
-  isEdited?: boolean;
-}
-
-interface Workspace {
-  _id: string;
-  name: string;
-  description?: string;
-  type: 'public' | 'private';
-}
+// Using MessageService and WorkspaceService from services/
 
 @Component({
   selector: 'app-task1',
   standalone: true,
   imports: [CommonModule],
-  template: `
-    <div class="task1-container">
-      <h2>Task 1: Workspace Chat Messages Display</h2>
-      <p class="task-description">
-        Fetch and display workspace chat messages from the API. 
-        Show messages in a simple list with author name, content, timestamp, and message type.
-      </p>
-      
-      <!-- TODO: Implement the messages display here -->
-      <div class="placeholder">
-        <p>Your implementation goes here...</p>
-        <p class="hint">Display messages in a list format showing: content, author name, timestamp, and message type.</p>
-      </div>
-    </div>
-  `,
-  styles: [`
-    .task1-container {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 1rem;
-    }
-    .task-description {
-      color: #666;
-      margin-bottom: 2rem;
-      line-height: 1.6;
-    }
-    .placeholder {
-      padding: 3rem;
-      text-align: center;
-      background: #f5f5f5;
-      border-radius: 8px;
-      color: #999;
-    }
-    .hint {
-      font-size: 0.9rem;
-      margin-top: 1rem;
-      color: #aaa;
-    }
-  `]
+  templateUrl: './task1.component.html',
+  styleUrls: ['./task1.component.css'],
 })
 export class Task1Component implements OnInit {
-  // TODO: Add your implementation here
-  // Suggested properties:
-  // - messages: Message[] = [];
-  // - workspace: Workspace | null = null;
-  // - loading: boolean = false;
-  // - error: string | null = null;
-  // - currentPage: number = 1;
-  // - hasMore: boolean = true;
+  messages: Message[] = [];
+  workspace: Workspace | null = null;
+  loading: boolean = false;
+  error: string | null = null;
 
-  constructor(private http: HttpClient) { }
+  constructor(
+    private messageService: MessageService,
+    private workspaceService: WorkspaceService
+  ) { }
 
   ngOnInit() {
-    // TODO: 
-    // 1. Fetch a workspace (or use a hardcoded ID)
-    // 2. Fetch messages for that workspace
-    // 3. Handle loading and error states
+    this.loadMessages();
+  }
+
+  loadMessages() {
+    this.loading = true;
+    this.error = null;
+
+    // First, fetch workspaces to get a workspace ID
+    this.workspaceService.getAllWorkspaces()
+      .pipe(
+        catchError(err => {
+          this.loading = false;
+          this.error = `Failed to fetch workspaces: ${err.message || 'Unknown error'}`;
+          return of(null);
+        })
+      )
+      .subscribe(workspacesResponse => {
+        if (!workspacesResponse || !workspacesResponse.success || workspacesResponse.data.length === 0) {
+          this.loading = false;
+          this.error = 'No workspaces found. Please create a workspace first.';
+          return;
+        }
+
+        // Use the first workspace
+        const workspaceId = workspacesResponse.data[0]._id;
+        this.workspace = workspacesResponse.data[0];
+
+        // Fetch messages for this workspace
+        this.messageService.getWorkspaceMessages(workspaceId)
+          .pipe(
+            catchError(err => {
+              this.loading = false;
+              this.error = `Failed to fetch messages: ${err.message || 'Unknown error'}`;
+              return of(null);
+            })
+          )
+          .subscribe(messagesResponse => {
+            this.loading = false;
+            if (messagesResponse && messagesResponse.success) {
+              this.messages = messagesResponse.data;
+            } else if (!messagesResponse) {
+              // Error already handled in catchError
+            } else {
+              this.error = 'Failed to load messages';
+            }
+          });
+      });
+  }
+
+  formatTimestamp(timestamp: string): string {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+    const diffInMinutes = Math.floor(diffInSeconds / 60);
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    const diffInDays = Math.floor(diffInHours / 24);
+
+    if (diffInSeconds < 60) {
+      return 'Just now';
+    } else if (diffInMinutes < 60) {
+      return `${diffInMinutes} minute${diffInMinutes > 1 ? 's' : ''} ago`;
+    } else if (diffInHours < 24) {
+      return `${diffInHours} hour${diffInHours > 1 ? 's' : ''} ago`;
+    } else if (diffInDays < 7) {
+      return `${diffInDays} day${diffInDays > 1 ? 's' : ''} ago`;
+    } else {
+      return date.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
   }
 }

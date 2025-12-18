@@ -1,0 +1,54 @@
+<div class="task1-container">
+  <h2>Task 1: Workspace Chat Messages Display</h2>
+
+  <div *ngIf="loading" class="loading-state">
+    <p>Loading messages...</p>
+  </div>
+
+  <div *ngIf="error && !loading" class="error-state">
+    <p class="error-message">{{ error }}</p>
+    <button (click)="loadMessages()" class="retry-button">Retry</button>
+  </div>
+
+  <div *ngIf="!loading && !error && workspace" class="messages-section">
+    <div class="workspace-info">
+      <h3>{{ workspace.name }}</h3>
+      <p *ngIf="workspace.description" class="workspace-description">
+        {{ workspace.description }}
+      </p>
+    </div>
+
+    <div *ngIf="messages.length === 0" class="no-messages">
+      <p>No messages found in this workspace.</p>
+    </div>
+
+    <div *ngIf="messages.length > 0" class="messages-list">
+      <div
+        *ngFor="let message of messages"
+        class="message-item"
+        [class.message-type-text]="message.type === 'text'"
+        [class.message-type-file]="message.type === 'file'"
+        [class.message-type-system]="message.type === 'system'"
+      >
+        <div class="message-header">
+          <span class="author-name">{{ message.author.name }}</span>
+          <span
+            class="message-type-badge"
+            [class.badge-text]="message.type === 'text'"
+            [class.badge-file]="message.type === 'file'"
+            [class.badge-system]="message.type === 'system'"
+          >
+            {{ message.type }}
+          </span>
+          <span class="timestamp">{{
+            formatTimestamp(message.createdAt)
+          }}</span>
+        </div>
+        <div class="message-content">
+          {{ message.content }}
+        </div>
+        <div *ngIf="message.isEdited" class="edited-indicator">(edited)</div>
+      </div>
+    </div>
+  </div>
+</div>
